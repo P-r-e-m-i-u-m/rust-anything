@@ -170,9 +170,9 @@ fn a_target_records_diffs_and_gates() {
         return;
     }
     let dir = std::env::temp_dir().join(format!("rust-anything-swift-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
     let repo_copy =
         std::env::temp_dir().join(format!("rust-anything-swift-repo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
     let _ = std::fs::remove_dir_all(&repo_copy);
     std::fs::create_dir_all(repo_copy.join("Sources/TextKit")).unwrap();
     std::fs::copy(
@@ -245,9 +245,7 @@ fn a_target_records_diffs_and_gates() {
 
     let gate = rust_anything::gate::gate(&dir, &[]).unwrap();
     assert!(gate.passed, "{:?}", gate.checks);
-    // `gate` appends to `<repo>/rust/audit.jsonl`. The bridge above works on a copy, so the committed
-    // fixture must still have no output folder of its own (issue #1059: a run used to add a tracked file
-    // holding this machine's temp path).
+    assert!(repo_copy.join("rust/audit.jsonl").exists());
     assert!(
         !fixture().join("rust").exists(),
         "the test wrote into the committed fixture: {}",
@@ -282,4 +280,5 @@ fn a_target_records_diffs_and_gates() {
         wrapped.mismatches
     );
     let _ = std::fs::remove_dir_all(&dir);
+    let _ = std::fs::remove_dir_all(&repo_copy);
 }
