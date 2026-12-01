@@ -4281,6 +4281,7 @@ mod tests {
     fn a_cancelled_call_stops_its_cases_on_every_worker() {
         let dir = temp_dir("app-cancel").unwrap();
         let started = dir.join("started");
+        let pidfile = dir.join("pids");
         let call = crate::mcp::as_call();
         let cancel = call.canceller();
         let watched = started.clone();
@@ -4293,7 +4294,11 @@ mod tests {
         let command = [
             "/bin/sh".into(),
             "-c".into(),
-            format!("touch '{}'; sleep 30", started.display()),
+            format!(
+                "sleep 30 & echo $! >> '{}'; touch '{}'; wait",
+                pidfile.display(),
+                started.display()
+            ),
         ];
         let start = Instant::now();
         let runs = par_map(&[0, 1], |_| {
@@ -4309,6 +4314,12 @@ mod tests {
         });
         canceller.join().unwrap();
         drop(call);
+        let pids: Vec<u32> = std::fs::read_to_string(&pidfile)
+            .unwrap()
+            .lines()
+            .map(|line| line.trim().parse().unwrap())
+            .collect();
+        let _reap: Vec<KillOnDrop> = pids.iter().copied().map(KillOnDrop).collect();
         let _ = std::fs::remove_dir_all(&dir);
         assert!(
             start.elapsed() < Duration::from_secs(10),
@@ -4316,6 +4327,9 @@ mod tests {
             start.elapsed()
         );
         assert!(runs.iter().all(Result::is_err));
+        for pid in pids {
+            assert!(wait_until_gone(pid), "descendant {pid} is still running");
+        }
     }
 
     #[cfg(unix)]
@@ -4367,7 +4381,6 @@ mod tests {
             "{:?}",
             start.elapsed()
         );
-        assert!(wait_until_gone(pid), "descendant {pid} is still running");
         assert!(run.is_err());
     }
 

@@ -749,7 +749,7 @@ mod tests {
             Duration::from_millis(500),
         )
         .unwrap();
-        let pid = descendant_pid(out.stdout_text());
+        let pid = descendant_pid(&out.stdout_text());
         let _reap = KillOnDrop(pid);
         assert!(
             start.elapsed() < Duration::from_secs(5),
@@ -769,7 +769,7 @@ mod tests {
             Duration::from_secs(60),
         )
         .unwrap();
-        let pid = descendant_pid(out.stdout_text());
+        let pid = descendant_pid(&out.stdout_text());
         let _reap = KillOnDrop(pid);
         assert!(
             start.elapsed() < Duration::from_secs(5),
@@ -796,16 +796,17 @@ mod tests {
             cancel();
         });
         let start = Instant::now();
-        let sh = format!("touch '{}'; echo $$; sleep 30", started.display());
+        let sh = format!("sleep 30 & echo $!; touch '{}'; wait", started.display());
         let out = output(
             Command::new("sh").args(["-c", &sh]),
             Duration::from_secs(60),
         )
         .unwrap();
-        let pid = descendant_pid(out.stdout_text());
+        let pid = descendant_pid(&out.stdout_text());
         let _reap = KillOnDrop(pid);
         canceller.join().unwrap();
-        assert!(wait_until_gone(pid), "program {pid} is still running");
+        assert!(!out.success());
+        assert!(wait_until_gone(pid), "descendant {pid} is still running");
         assert!(
             start.elapsed() < Duration::from_secs(10),
             "{:?}",
