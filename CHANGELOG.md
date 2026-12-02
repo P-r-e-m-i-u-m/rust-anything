@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `fuzz --generator` fails, naming the command and the seed, when the generator prints no input
+  in a round. Before, a generator that exited 0 with no output was reported as "No fresh cases:
+  every case it generated is already in the recording" and the run passed; with `--time` it ran
+  the empty generator again every round (#1218 by @P-r-e-m-i-u-m).
 - `profile --help` and `go --help` list only the languages they run (`ts`, `python`, `go`, `java`,
   `ruby`) for `--lang`, not all eleven. `--lang php` and the other five still stop with the profiler
   to use instead, and `go` names itself in that message, not `profile` (#1216 by @bala-zx).
