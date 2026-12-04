@@ -6,6 +6,9 @@
   cell: `package` lays out npm packages only for the front door of a Node CLI (run as
   `node node_modules/<package>/<file>`) and refuses any other, such as `python3 tool.py`. The test
   of that refusal now checks its message (#1472, #1494 by @iyazici00).
+- A missing argument under `--json` names every missing argument in the error's message, as in
+  `the following required arguments were not provided: <REPO>, <UNIT>`, where it stopped at the
+  colon. Other usage errors keep their message (#1459, #1493 by @P-r-e-m-i-u-m).
 - `analyze` maps `laravel/framework` to Laravel Rust (`laravel-rust`, beta), with fit `partial`.
   Units that import `Illuminate\...` are no longer Blocked with "`laravel/framework` has no Rust
   equivalent". `analyze --whole-app` on an app whose `composer.json` requires `laravel/framework`
